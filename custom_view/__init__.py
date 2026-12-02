@@ -1,14 +1,15 @@
-"""Custom view — line overview of the Electrical assembly demo, at /view/.
+"""Custom view — station overview of the Electrical assembly demo, at /view/.
 
 The controller calls :func:`setup` at every INITIALIZE, then starts the hub.
-The page (``index.html``) shows:
+The page (``index.html``, also the kiosk screen) shows:
 
-* the line: the Zaber rail with the four stations at their axis positions and
-  the carriage moving to the axis target (channel ``axis``, published by
-  ``prod.move_axis`` from the task thread);
-* one card per robot with its link, activation, homing and error state
-  (channel ``robots``, sampled here), highlighted while its step runs (the
-  live step comes from ``/api/status``);
+* one tile per station, lit while its step runs (live step from
+  ``/api/status``), with the step's live time or its average
+  (``/api/prod/metrics``) and a status dot for its robot (channel ``robots``,
+  sampled here);
+* the part on the rail under the station it is at (channel ``axis``,
+  published by ``prod.move_axis`` from the task thread; ``line`` maps axis
+  positions to stations);
 * part count (``/api/context``) and the time of every completed cycle
   (channel ``cycle_time_s``, from the framework's ``cycle_end`` event).
 

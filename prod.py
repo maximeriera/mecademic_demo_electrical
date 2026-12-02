@@ -7,7 +7,7 @@ the exit home. Nothing here needs to check for STOP or ABORT.
 
 Sequence (declared under ``sequences: prod_cycle`` in config.yaml):
   1. Screw parts      screwdriver program "screwing_seq", end checkpoint 11
-  2. Dispense glue    dispenser program "iphone_dispensing", end checkpoint 11
+  2. Dispense glue    dispenser program "dispensing_iphone", end checkpoint 11
   3. Place screen     scara program "place_screen", end checkpoint 11
   4. Test screen      tester touch pattern, driven from this file
   5. Pick screen      scara program "pick_screen", end checkpoint 12
@@ -31,7 +31,7 @@ from cell_tools import run_program
 # its last line. TODO: add SetCheckpoint(<n>) at the end of each program on the
 # robot (the backups of 2026-05-25 have none).
 SCREW_PROGRAM, SCREW_DONE = "screwing_seq", 11          # screwdriver
-DISPENSE_PROGRAM, DISPENSE_DONE = "iphone_dispensing", 11       # dispenser
+DISPENSE_PROGRAM, DISPENSE_DONE = "dispensing_iphone", 11       # dispenser
 PLACE_SCREEN_PROGRAM, PLACE_SCREEN_DONE = "place_screen", 11   # scara
 PICK_SCREEN_PROGRAM, PICK_SCREEN_DONE = "pick_screen", 12      # scara
 

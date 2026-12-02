@@ -3,40 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Assembly Line | Custom View</title>
+    <title>Assembly Cell | Custom View</title>
     <!-- Brand font, colour tokens and background from the standard app. -->
     <link rel="stylesheet" href="/static/css/app.css">
     <style>
         body {
             justify-content: flex-start;
-            padding: 0 16px 16px;
+            padding: 0 16px;
         }
+        /* One screen: sized for the kiosk display, scrolls only when it must. */
         .screen {
-            width: min(100%, 1280px);
+            width: min(100%, 1600px);
+            min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             flex-direction: column;
-            gap: 14px;
-            padding: 10px 0 12px;
+            gap: 16px;
+            padding: 10px 0 16px;
         }
         .screen .view-topbar {
             width: 100%;
             margin-bottom: 0;
             padding-bottom: 10px;
-        }
-        .view-header {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: baseline;
-            gap: 4px 14px;
-        }
-        .view-header h1 {
-            margin: 0;
-            font-size: 1.15em;
-            color: var(--color-accent);
-        }
-        .view-sub {
-            color: var(--color-muted);
-            font-size: 0.8em;
         }
         .banner {
             padding: 8px 14px;
@@ -51,186 +39,187 @@
             color: var(--color-muted);
             background: transparent;
         }
-        .panel {
+
+        /* --- Stations ------------------------------------------------------- */
+        .line {
+            --gap: 16px;
+            flex: 1;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .tiles {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--gap);
+        }
+        .tile {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 18px 14px;
+            background: var(--color-panel);
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+        }
+        .tile.active {
+            border-color: var(--color-accent);
+            background: linear-gradient(180deg, rgba(93, 239, 191, 0.10), rgba(93, 239, 191, 0.02)), var(--color-panel);
+            box-shadow: 0 0 0 4px rgba(93, 239, 191, 0.12), 0 0 32px rgba(93, 239, 191, 0.18);
+        }
+        .tile-top {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--color-muted);
+            font-size: 0.75em;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
+        .dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: var(--color-border);
+            flex: none;
+        }
+        .dot.ok { background: var(--color-accent); }
+        .dot.warn { background: var(--color-yellow); }
+        .dot.bad { background: var(--color-red); }
+        .dot.sim { background: var(--color-blue); }
+        .icon {
+            width: clamp(64px, 10vw, 160px);
+            height: clamp(64px, 10vw, 160px);
+            color: var(--color-muted);
+            transition: color 0.3s;
+        }
+        .tile.active .icon { color: var(--color-accent); }
+        .tile h2 {
+            margin: 0;
+            font-size: clamp(1.1em, 2vw, 1.9em);
+            text-align: center;
+        }
+        .time {
+            min-height: 1.4em;
+            color: var(--color-muted);
+            font-size: clamp(1em, 1.6vw, 1.5em);
+            font-variant-numeric: tabular-nums;
+        }
+        .tile.active .time {
+            color: var(--color-accent);
+            font-weight: 700;
+        }
+        /* "The part is here" badge: only on narrow screens, where the rail is hidden. */
+        .part-here {
+            display: none;
+            position: absolute;
+            top: 10px;
+            right: 12px;
+        }
+
+        /* The rail under the tiles, with the part on its station */
+        .rail {
+            position: relative;
+            height: 34px;
+        }
+        .rail::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 10px;
+            margin-top: -5px;
+            border-radius: 5px;
+            background: #0b100c;
+            border: 1px solid var(--color-border);
+        }
+        .stop, .phone {
+            position: absolute;
+            top: 50%;
+            left: calc((100% + var(--gap)) * (var(--i) + 0.5) / 4 - var(--gap) / 2);
+            transform: translate(-50%, -50%);
+        }
+        .stop {
+            width: 4px;
+            height: 22px;
+            border-radius: 2px;
+            background: var(--color-border);
+        }
+        .phone {
+            transition: left 0.8s ease-in-out;
+        }
+        .phone-glyph {
+            display: block;
+            width: 54px;
+            height: 28px;
+            border-radius: 6px;
+            background: #f28b95;
+            box-shadow: inset 0 0 0 4px #f28b95, inset 0 0 0 20px #1d2a22, 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+        .part-here .phone-glyph { width: 30px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 3px #f28b95, inset 0 0 0 12px #1d2a22; }
+        .phone.moving .phone-glyph { opacity: 0.75; }
+
+        /* --- Production strip ---------------------------------------------- */
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 14px 44px;
+            padding: 16px 22px;
             background: var(--color-panel);
             border: 1px solid var(--color-border);
-            border-radius: var(--radius);
-            padding: 14px 16px;
+            border-radius: 10px;
         }
-        .panel-title {
-            margin: 0 0 10px;
+        .stat { display: flex; flex-direction: column; }
+        .stat-value {
+            font-size: clamp(1.6em, 2.4vw, 2.4em);
+            font-weight: 700;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+        .stat-label {
             color: var(--color-muted);
             font-size: 0.72em;
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
         }
-
-        /* --- Line diagram: rail, stations, carriage --------------------- */
-        .line {
-            position: relative;
-            height: 132px;
-            margin: 0 clamp(36px, 7%, 80px);
-        }
-        .rail {
-            position: absolute;
-            left: 0;
-            right: 0;
-            top: 50%;
-            height: 6px;
-            margin-top: -3px;
-            border-radius: 3px;
-            background: var(--color-border);
-        }
-        .station {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            width: 0;
-        }
-        .station-tick {
-            position: absolute;
-            top: 50%;
-            left: -1px;
-            width: 2px;
-            height: 26px;
-            margin-top: -13px;
-            background: var(--color-muted);
-        }
-        .station-label {
-            position: absolute;
-            left: 0;
-            transform: translateX(-50%);
-            white-space: nowrap;
-            text-align: center;
-            font-size: 0.8em;
-            line-height: 1.25;
-        }
-        .station-label small {
-            display: block;
-            color: var(--color-muted);
-            font-size: 0.85em;
-            font-variant-numeric: tabular-nums;
-        }
-        .station.up .station-label { top: 0; }
-        .station.down .station-label { bottom: 0; }
-        .station.active .station-tick { background: var(--color-accent); }
-        .station.active .station-label { color: var(--color-accent); font-weight: 700; }
-        .carriage {
-            position: absolute;
-            top: 50%;
-            left: 0;
-            width: 34px;
-            height: 18px;
-            margin-top: -9px;
-            transform: translateX(-50%);
-            border-radius: var(--radius-control);
-            background: var(--color-text);
-            transition: left 0.7s ease-in-out, background 0.2s;
-        }
-        .carriage.moving {
-            background: var(--color-accent);
-            box-shadow: 0 0 0 4px rgba(93, 239, 191, 0.25);
-        }
-        .carriage[hidden] { display: none; }
-        .line-caption {
-            margin-top: 6px;
-            color: var(--color-muted);
-            font-size: 0.8em;
-            text-align: center;
-            font-variant-numeric: tabular-nums;
-        }
-
-        /* --- Station cards ---------------------------------------------- */
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 12px;
-        }
-        .card {
-            transition: border-color 0.2s;
-        }
-        .card.active { border-color: var(--color-accent); }
-        .card-head {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        .card-head h2 {
-            margin: 0;
-            font-size: 1em;
-        }
-        .card-head .robot {
-            color: var(--color-muted);
-            font-size: 0.78em;
-        }
-        .pill {
-            flex: none;
-            padding: 2px 8px;
-            border: 1px solid var(--color-border);
-            border-radius: var(--radius-pill);
-            color: var(--color-muted);
-            font-size: 0.7em;
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-        .card.active .pill {
-            border-color: var(--color-accent);
-            color: var(--color-accent);
-        }
-        .facts {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 4px 12px;
-            margin: 0;
-            font-size: 0.85em;
-        }
-        .facts dt { color: var(--color-muted); }
-        .facts dd { margin: 0; text-align: right; }
-        .ok { color: var(--color-accent); }
-        .warn { color: var(--color-yellow); }
-        .bad { color: var(--color-red); }
-        .muted { color: var(--color-muted); }
-
-        /* --- Production: counters and cycle-time bars -------------------- */
-        .kpis {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-            gap: 12px;
-            margin-bottom: 14px;
-        }
-        .kpi-label {
-            color: var(--color-muted);
-            font-size: 0.75em;
-        }
-        .kpi-value {
-            font-size: 1.6em;
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
         .bars {
+            flex: 1 1 200px;
             display: flex;
             align-items: flex-end;
             gap: 3px;
-            height: 90px;
-            border-bottom: 1px solid var(--color-border);
+            height: 56px;
+            min-width: 160px;
         }
         .bar {
             flex: 1 1 0;
-            max-width: 28px;
+            max-width: 18px;
             min-height: 2px;
             border-radius: 2px 2px 0 0;
             background: var(--color-accent);
-            opacity: 0.75;
+            opacity: 0.5;
         }
         .bar:last-child { opacity: 1; }
-        .bars-caption {
-            margin-top: 6px;
-            color: var(--color-muted);
-            font-size: 0.75em;
+
+        @media (max-width: 760px) {
+            .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .rail { display: none; }
+            .tile.has-part .part-here { display: block; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .phone, .tile, .icon { transition: none; }
         }
         [hidden] { display: none !important; }
     </style>
@@ -240,202 +229,190 @@
         <!-- Default top bar (logo, system status, current step), from view-header.js. -->
         <div id="view-topbar"></div>
 
-        <header class="view-header">
-            <h1>Electrical assembly line</h1>
-            <div class="view-sub" id="sub">Connecting…</div>
-        </header>
-
         <div class="banner" id="banner" hidden></div>
 
-        <section class="panel">
-            <h2 class="panel-title">Line</h2>
-            <div class="line" id="line">
-                <div class="rail"></div>
-                <div class="carriage" id="carriage" hidden title="Zaber axis carriage"></div>
+        <section class="line">
+            <div class="tiles">
+                <article class="tile" data-key="screwdriver" style="--i:0">
+                    <div class="tile-top"><span class="dot"></span><span class="model">MECA500</span></div>
+                    <span class="part-here"><span class="phone-glyph"></span></span>
+                    <svg class="icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="19" y="8" width="26" height="10" rx="3"/>
+                        <path d="M32 8v10"/>
+                        <path d="M26 18v26l6 12 6-12V18"/>
+                        <path d="M26 26l12 5M26 34l12 5"/>
+                    </svg>
+                    <h2>Screwing</h2>
+                    <div class="time">—</div>
+                </article>
+                <article class="tile" data-key="dispenser" style="--i:1">
+                    <div class="tile-top"><span class="dot"></span><span class="model">MECA500</span></div>
+                    <span class="part-here"><span class="phone-glyph"></span></span>
+                    <svg class="icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="24" y="4" width="16" height="14" rx="2"/>
+                        <path d="M32 18v12"/>
+                        <path d="M32 34c-7 9-11 13-11 18a11 11 0 0 0 22 0c0-5-4-9-11-18z"/>
+                    </svg>
+                    <h2>Glue</h2>
+                    <div class="time">—</div>
+                </article>
+                <article class="tile" data-key="scara" style="--i:2">
+                    <div class="tile-top"><span class="dot"></span><span class="model">MCS500</span></div>
+                    <span class="part-here"><span class="phone-glyph"></span></span>
+                    <svg class="icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M32 4v14M25 11l7 7 7-7"/>
+                        <rect x="16" y="24" width="32" height="36" rx="5"/>
+                        <rect x="21" y="29" width="22" height="22" rx="2"/>
+                    </svg>
+                    <h2>Screen</h2>
+                    <div class="time">—</div>
+                </article>
+                <article class="tile" data-key="tester" style="--i:3">
+                    <div class="tile-top"><span class="dot"></span><span class="model">MECA500</span></div>
+                    <span class="part-here"><span class="phone-glyph"></span></span>
+                    <svg class="icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="10" y="12" width="32" height="48" rx="5"/>
+                        <path d="M34 34L56 6"/>
+                        <circle cx="34" cy="34" r="2.5" fill="currentColor"/>
+                        <circle cx="34" cy="34" r="9" opacity="0.5"/>
+                    </svg>
+                    <h2>Test</h2>
+                    <div class="time">—</div>
+                </article>
             </div>
-            <div class="line-caption" id="axis-caption">Axis position unknown until the first move.</div>
+
+            <div class="rail" aria-hidden="true">
+                <span class="stop" style="--i:0"></span>
+                <span class="stop" style="--i:1"></span>
+                <span class="stop" style="--i:2"></span>
+                <span class="stop" style="--i:3"></span>
+                <span class="phone" id="phone" style="--i:0" hidden><span class="phone-glyph"></span></span>
+            </div>
         </section>
 
-        <section class="cards" id="cards"></section>
-
-        <section class="panel">
-            <h2 class="panel-title">Production</h2>
-            <div class="kpis">
-                <div><div class="kpi-label">Parts since PROD start</div><div class="kpi-value" id="parts">—</div></div>
-                <div><div class="kpi-label">Last cycle</div><div class="kpi-value" id="last-cycle">—</div></div>
-                <div><div class="kpi-label">Average, last 10</div><div class="kpi-value" id="avg-cycle">—</div></div>
-            </div>
-            <div class="bars" id="bars" aria-label="Duration of the latest cycles"></div>
-            <div class="bars-caption" id="bars-caption">Cycle times appear here once PROD completes a cycle.</div>
+        <section class="stats">
+            <div class="stat"><span class="stat-value" id="parts">—</span><span class="stat-label">Parts</span></div>
+            <div class="stat"><span class="stat-value" id="last-cycle">—</span><span class="stat-label">Last cycle</span></div>
+            <div class="stat"><span class="stat-value" id="avg-cycle">—</span><span class="stat-label">Average</span></div>
+            <div class="bars" id="bars" aria-label="Latest cycle times"></div>
         </section>
     </div>
 
     <script src="/static/js/view-header.js"></script>
     <script>
         // Data:
-        //   /api/data/read  channels "line" (stations, once per INITIALIZE), "axis"
-        //                   ({target_mm, moving}), "robots" (state per robot),
-        //                   "cycle_time_s" (one value per completed PROD cycle)
-        //   /api/status     the live step, to highlight the busy station
-        //   /api/context    part_count
-        //   /api/data       manifest: whether the view is running, setup errors
+        //   /api/data/read   "line" (stations: axis position, steps), "axis" ({target_mm, moving}),
+        //                    "robots" (state per robot), "cycle_time_s" (per completed cycle)
+        //   /api/status      the live step: which station works, and for how long
+        //   /api/prod/metrics  average duration of each step
+        //   /api/context     part_count
+        //   /api/data        manifest: view running, setup errors
         const CHANNELS = ['line', 'axis', 'robots', 'cycle_time_s'];
         const FAST_MS = 500;
         const SLOW_MS = 2000;
         const MAX_BARS = 30;
 
-        const el = (id) => document.getElementById(id);
+        // Defaults until the "line" channel arrives (same values as custom_view/__init__.py).
+        let stations = [
+            { key: 'screwdriver', axis_mm: 0,   steps: ['Screw parts'] },
+            { key: 'dispenser',   axis_mm: 180, steps: ['Dispense glue'] },
+            { key: 'scara',       axis_mm: 400, steps: ['Place screen', 'Pick screen'] },
+            { key: 'tester',      axis_mm: 450, steps: ['Test screen'] },
+        ];
+
+        const el = id => document.getElementById(id);
+        const tiles = {};
+        document.querySelectorAll('.tile').forEach((tile) => {
+            tiles[tile.dataset.key] = {
+                tile,
+                dot: tile.querySelector('.dot'),
+                time: tile.querySelector('.time'),
+            };
+        });
+
         let cursor = null;
-        let stations = [];
-        let stationEls = {};
         let cycleTimes = [];
-        let activeSteps = [];
+        let stepAvg = {};                 // step name -> average seconds
+        let live = null;                  // { key, elapsed, at } of the working station
 
         function setText(node, text) {
             if (node.textContent !== text) node.textContent = text;
         }
-
-        function showBanner(text, kind) {
-            const banner = el('banner');
-            banner.hidden = !text;
-            banner.className = 'banner' + (kind === 'info' ? ' info' : '');
-            setText(banner, text || '');
-        }
-
         function formatSeconds(s) {
-            return s === null || s === undefined ? '—' : `${Number(s).toFixed(1)} s`;
+            return s === null || s === undefined || !Number.isFinite(Number(s)) ? '—' : `${Number(s).toFixed(1)} s`;
         }
 
-        // --- Line and cards (built once per "line" sample) -----------------
-
-        function axisPercent(mm) {
-            const positions = stations.map(s => s.axis_mm);
-            const lo = Math.min(0, ...positions);
-            const hi = Math.max(...positions);
-            return hi > lo ? ((mm - lo) / (hi - lo)) * 100 : 0;
-        }
-
-        function buildLine(line) {
-            stations = line.stations || [];
-            const lineEl = el('line');
-            lineEl.querySelectorAll('.station').forEach(n => n.remove());
-            const cards = el('cards');
-            cards.replaceChildren();
-            stationEls = {};
-
-            stations.forEach((station, i) => {
-                const marker = document.createElement('div');
-                marker.className = 'station ' + (i % 2 ? 'down' : 'up');
-                marker.style.left = `${axisPercent(station.axis_mm)}%`;
-                const tick = document.createElement('div');
-                tick.className = 'station-tick';
-                const label = document.createElement('div');
-                label.className = 'station-label';
-                label.textContent = station.label;
-                const small = document.createElement('small');
-                small.textContent = `${station.axis_mm} mm`;
-                label.appendChild(small);
-                marker.append(tick, label);
-                lineEl.insertBefore(marker, el('carriage'));
-
-                const card = document.createElement('article');
-                card.className = 'panel card';
-                card.innerHTML = `
-                    <div class="card-head">
-                        <div><h2></h2><div class="robot"></div></div>
-                        <span class="pill">Idle</span>
-                    </div>
-                    <dl class="facts">
-                        <dt>Link</dt><dd data-f="link">—</dd>
-                        <dt>Activated</dt><dd data-f="activated">—</dd>
-                        <dt>Homed</dt><dd data-f="homed">—</dd>
-                        <dt>Error</dt><dd data-f="error">—</dd>
-                    </dl>`;
-                card.querySelector('h2').textContent = station.label;
-                card.querySelector('.robot').textContent = `${station.key} · ${station.model}`;
-                cards.appendChild(card);
-                stationEls[station.key] = { marker, card };
+        // --- Stations -----------------------------------------------------------
+        function stationOfAxis(mm) {
+            // The station whose axis position is closest to the axis target.
+            let best = 0;
+            stations.forEach((s, i) => {
+                if (Math.abs(s.axis_mm - mm) < Math.abs(stations[best].axis_mm - mm)) best = i;
             });
-            renderActive();
-        }
-
-        function renderActive() {
-            stations.forEach((station) => {
-                const els = stationEls[station.key];
-                if (!els) return;
-                const active = station.steps.some(step => activeSteps.includes(step));
-                els.marker.classList.toggle('active', active);
-                els.card.classList.toggle('active', active);
-                setText(els.card.querySelector('.pill'), active ? 'Running' : 'Idle');
-            });
+            return best;
         }
 
         function renderAxis(axis) {
-            if (!stations.length || !axis) return;
-            const carriage = el('carriage');
-            carriage.hidden = false;
-            carriage.style.left = `${axisPercent(axis.target_mm)}%`;
-            carriage.classList.toggle('moving', !!axis.moving);
-            const at = stations.find(s => s.axis_mm === axis.target_mm);
-            const where = at ? `${at.label} (${axis.target_mm} mm)` : `${axis.target_mm} mm`;
-            setText(el('axis-caption'), axis.moving ? `Axis moving to ${where}` : `Axis at ${where}`);
-        }
-
-        function setFact(card, field, text, cls) {
-            const dd = card.querySelector(`[data-f="${field}"]`);
-            setText(dd, text);
-            dd.className = cls || '';
-        }
-
-        function yesNo(card, field, value) {
-            if (value === null || value === undefined) setFact(card, field, '—', 'muted');
-            else setFact(card, field, value ? 'Yes' : 'No', value ? 'ok' : 'warn');
+            const index = stationOfAxis(axis.target_mm);
+            const phone = el('phone');
+            phone.style.setProperty('--i', index);
+            phone.hidden = false;   // hidden until the first known position: it never slides in from station 1
+            phone.classList.toggle('moving', !!axis.moving);
+            stations.forEach((s, i) => tiles[s.key] && tiles[s.key].tile.classList.toggle('has-part', i === index));
         }
 
         function renderRobots(robots) {
-            Object.entries(robots || {}).forEach(([name, state]) => {
-                const els = stationEls[name];
-                if (!els) return;
-                const card = els.card;
-                const link = state.link || '—';
-                const linkCls = link === 'control' ? 'ok'
-                    : (link === 'disconnected' || link === 'unavailable') ? 'bad'
-                    : link === 'simulated' ? 'muted' : 'warn';
-                setFact(card, 'link', link, linkCls);
-                yesNo(card, 'activated', state.activated);
-                yesNo(card, 'homed', state.homed);
-                if (state.error) setFact(card, 'error', `Code ${state.error_code ?? '?'}`, 'bad');
-                else if (state.error === false) setFact(card, 'error', state.paused ? 'None (paused)' : 'None', state.paused ? 'warn' : 'ok');
-                else setFact(card, 'error', '—', 'muted');
+            Object.entries(robots || {}).forEach(([key, s]) => {
+                const t = tiles[key];
+                if (!t) return;
+                let cls = 'warn', state = 'not ready';
+                if (s.link === 'simulated') { cls = 'sim'; state = 'simulated'; }
+                else if (s.link === 'disconnected' || s.link === 'unavailable') { cls = 'bad'; state = s.link; }
+                else if (s.error) { cls = 'bad'; state = `error ${s.error_code ?? ''}`.trim(); }
+                else if (s.activated && s.homed && !s.paused) { cls = 'ok'; state = 'ready'; }
+                else if (s.paused) { state = 'paused'; }
+                t.dot.className = `dot ${cls}`;
+                t.dot.title = `${key}: ${state}`;
             });
         }
 
-        // --- Cycle times ----------------------------------------------------
+        function renderTimes() {
+            stations.forEach((s) => {
+                const t = tiles[s.key];
+                if (!t) return;
+                const active = live && live.key === s.key;
+                t.tile.classList.toggle('active', active);
+                if (active) {
+                    setText(t.time, formatSeconds(live.elapsed + (performance.now() - live.at) / 1000));
+                } else {
+                    // A station with two steps (SCARA: place + pick) shows their sum.
+                    const avgs = s.steps.map(n => stepAvg[n]).filter(v => v !== undefined);
+                    setText(t.time, avgs.length ? `avg ${formatSeconds(avgs.reduce((a, b) => a + b, 0))}` : '—');
+                }
+            });
+        }
 
+        // --- Cycle times --------------------------------------------------------
         function renderCycles() {
-            const last = cycleTimes.at(-1);
             const recent = cycleTimes.slice(-10);
             const avg = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
-            setText(el('last-cycle'), formatSeconds(last));
+            setText(el('last-cycle'), formatSeconds(cycleTimes.at(-1)));
             setText(el('avg-cycle'), formatSeconds(avg));
-
-            const shown = cycleTimes.slice(-MAX_BARS);
-            const max = Math.max(...shown, 0);
-            const bars = el('bars');
-            bars.replaceChildren(...shown.map((s) => {
+            const max = Math.max(...cycleTimes, 0);
+            el('bars').replaceChildren(...cycleTimes.map((s) => {
                 const bar = document.createElement('div');
                 bar.className = 'bar';
                 bar.style.height = `${max ? (s / max) * 100 : 0}%`;
                 bar.title = formatSeconds(s);
                 return bar;
             }));
-            setText(el('bars-caption'), shown.length
-                ? `Last ${shown.length} completed cycle(s), tallest ${formatSeconds(max)}.`
-                : 'Cycle times appear here once PROD completes a cycle.');
         }
 
-        // --- Polling ----------------------------------------------------------
-
+        // --- Polling ------------------------------------------------------------
         function pollData() {
             const params = new URLSearchParams();
             CHANNELS.forEach(ch => params.append('ch', ch));
@@ -444,8 +421,7 @@
                 .then(r => r.json())
                 .then((reply) => {
                     if (reply.cursor === null) return;
-                    if (cursor !== null && reply.cursor < cursor) {
-                        // The app restarted: its sequence numbers start over.
+                    if (cursor !== null && reply.cursor < cursor) {   // app restarted
                         cursor = null;
                         cycleTimes = [];
                         return;
@@ -454,16 +430,15 @@
                     const data = reply.data || {};
                     const lastOf = ch => (data[ch] && data[ch].length ? data[ch].at(-1)[1] : null);
                     const line = lastOf('line');
-                    if (line) buildLine(line);
+                    if (line && line.stations && line.stations.length) stations = line.stations;
                     const axis = lastOf('axis');
                     if (axis) renderAxis(axis);
                     const robots = lastOf('robots');
                     if (robots) renderRobots(robots);
                     if (data.cycle_time_s && data.cycle_time_s.length) {
-                        cycleTimes.push(...data.cycle_time_s.map(([, v]) => v));
-                        cycleTimes = cycleTimes.slice(-MAX_BARS);
+                        cycleTimes = cycleTimes.concat(data.cycle_time_s.map(([, v]) => v)).slice(-MAX_BARS);
                         renderCycles();
-                        refreshParts();   // a cycle just ended: part_count changed
+                        refreshParts();
                     }
                 });
         }
@@ -473,15 +448,11 @@
                 .then(r => r.json())
                 .then((status) => {
                     const step = status.step;
-                    activeSteps = step ? [...(step.path || []), step.name] : [];
-                    renderActive();
+                    const names = step ? [...(step.path || []), step.name] : [];
+                    const station = stations.find(s => s.steps.some(n => names.includes(n)));
+                    live = station ? { key: station.key, elapsed: step.elapsed_s || 0, at: performance.now() } : null;
+                    renderTimes();
                 });
-        }
-
-        function fastLoop() {
-            Promise.all([pollData(), pollStatus()])
-                .catch(() => setText(el('sub'), 'Controller unreachable.'))
-                .finally(() => setTimeout(fastLoop, FAST_MS));
         }
 
         function refreshParts() {
@@ -494,28 +465,46 @@
                 .catch(() => {});
         }
 
-        function slowLoop() {
-            Promise.all([
-                fetch('/api/data', { cache: 'no-store' }).then(r => r.json()),
-                refreshParts(),
-            ])
-                .then(([manifest]) => {
-                    if (manifest.setup_error) {
-                        showBanner(`Custom view setup failed: ${manifest.setup_error}`);
-                    } else if (!manifest.active) {
-                        showBanner('Press INITIALIZE in the controller to start the live view.', 'info');
-                    } else {
-                        showBanner('');
-                    }
-                    setText(el('sub'), manifest.active
-                        ? 'Live · 4 robots · Zaber transfer axis'
-                        : 'Not initialized');
+        function refreshStepTimes() {
+            return fetch('/api/prod/metrics', { cache: 'no-store' })
+                .then(r => r.json())
+                .then((metrics) => {
+                    const stats = (metrics.steps && metrics.steps.stats) || [];
+                    stepAvg = {};
+                    stats.filter(s => s.avg_s !== null).forEach((s) => {
+                        // Top-level PROD steps, or the same step nested in a manual action.
+                        if (!(s.name in stepAvg) || s.depth === 0) stepAvg[s.name] = s.avg_s;
+                    });
                 })
-                .catch(() => setText(el('sub'), 'Controller unreachable.'))
+                .catch(() => {});
+        }
+
+        function showBanner(text, kind) {
+            const banner = el('banner');
+            banner.hidden = !text;
+            banner.className = 'banner' + (kind === 'info' ? ' info' : '');
+            setText(banner, text || '');
+        }
+
+        function fastLoop() {
+            Promise.all([pollData(), pollStatus()])
+                .catch(() => showBanner('Controller unreachable.'))
+                .finally(() => setTimeout(fastLoop, FAST_MS));
+        }
+
+        function slowLoop() {
+            Promise.all([fetch('/api/data', { cache: 'no-store' }).then(r => r.json()), refreshParts(), refreshStepTimes()])
+                .then(([manifest]) => {
+                    if (manifest.setup_error) showBanner(`Custom view setup failed: ${manifest.setup_error}`);
+                    else if (!manifest.active) showBanner('Press INITIALIZE to start the live view.', 'info');
+                    else showBanner('');
+                })
+                .catch(() => showBanner('Controller unreachable.'))
                 .finally(() => setTimeout(slowLoop, SLOW_MS));
         }
 
         renderCycles();
+        setInterval(renderTimes, 100);   // smooth timer on the working station
         fastLoop();
         slowLoop();
     </script>
